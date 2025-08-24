@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            --bg-secondary: rgba(255, 255, 255, 0.7);
+            --bg-card: rgba(255, 255, 255, 0.6);
+            --text-primary: #1a1a1a;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --border: rgba(255, 255, 255, 0.5);
+            --border-hover: rgba(255, 255, 255, 0.7);
+            --accent: #4f46e5;
+            --accent-light: rgba(79, 70, 229, 0.1);
+            --accent-hover: #4338ca;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+            --shadow-md: 0 8px 25px rgba(0,0,0,0.08);
+            --shadow-lg: 0 15px 35px rgba(0,0,0,0.12);
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.4);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+                --bg-secondary: rgba(255, 255, 255, 0.08);
+                --bg-card: rgba(255, 255, 255, 0.05);
+                --text-primary: #f5f5f5;
+                --text-secondary: #a1a1aa;
+                --text-muted: #71717a;
+                --border: rgba(255, 255, 255, 0.1);
+                --border-hover: rgba(255, 255, 255, 0.15);
+                --accent: #6366f1;
+                --accent-light: rgba(99, 102, 241, 0.1);
+                --accent-hover: #5b5bf6;
+                --glass-bg: rgba(255, 255, 255, 0.08);
+                --glass-border: rgba(255, 255, 255, 0.15);
+            }
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 1rem;
+            font-size: 15px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 580px;
+            margin: 0 auto;
+            padding-top: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .brand-icon {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px var(--accent-light), 0 0 20px rgba(79, 70, 229, 0.3);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .app-qr {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        
+        .app-qr img {
+            width: 80px;
+            height: 80px;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .share-text {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-section {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .field {
+            display: grid;
+            gap: 0.4rem;
+        }
+
+        .field-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .input {
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.15s ease;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-light), 0 0 20px rgba(79, 70, 229, 0.1);
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .input:hover:not(:focus) {
+            border-color: var(--border-hover);
+        }
+
+        .input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.875rem 1.25rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: white;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            box-shadow: var(--shadow-md), 0 0 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--text-primary);
+            border-color: var(--border-hover);
+        }
+
+        .btn-icon {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+        }
+
+        .btn-grow {
+            flex: 1;
+        }
+
+        .qr-results {
+            display: none;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .qr-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.15s ease;
+        }
+
+        .qr-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .qr-title {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .qr-image {
+            width: 200px;
+            height: 200px;
+            border-radius: var(--radius);
+            margin: 0 auto 1rem;
+            display: block;
+            border: 1px solid var(--border);
+        }
+
+        .qr-text {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            word-break: break-all;
+            margin-bottom: 1.25rem;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: var(--radius);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            font-family: ui-monospace, 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+        }
+
+        .qr-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn-small {
+            padding: 0.6rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .share-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-title {
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer-text {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .footer-link {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .footer-link:hover {
+            text-decoration: underline;
+        }
+        
+        .scalebase-text {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            justify-content: center;
+        }
+        
+        .scalebase-logo {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+        }
+        
+        .scalebase-link {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        
+        .scalebase-link:hover {
+            text-decoration: underline;
+        }
+
+        .toast {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background: var(--success);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            z-index: 1001;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .back-button {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding-top: 1rem;
+            }
+            
+            .card {
+                padding: 1.25rem;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .qr-results {
+                display: block !important;
+            }
+            
+            .qr-results .qr-card + .qr-card {
+                margin-top: 1rem;
+            }
+            
+            .qr-buttons {
+                flex-direction: column;
+            }
+        }
+
+        @media (min-width: 641px) {
+            .qr-results {
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">
+                <div class="brand-icon"></div>
+                <h1>QR Generator</h1>
+            </div>
+            <p class="subtitle">Gere QR Codes personalizados em segundos</p>
+            <div class="app-qr" id="appQR">
+                <!-- QR do app será inserido aqui -->
+            </div>
+            <p class="share-text">Compartilhe o app</p>
+        </header>
+
+        <section class="card" id="mainCard">
+            <div class="form-section" id="formSection">
+                <div class="field">
+                    <label class="field-label" for="whatsapp">WhatsApp com DDD</label>
+                    <input type="tel" id="whatsapp" class="input" placeholder="11999887766" />
+                </div>
+                
+                <div class="field">
+                    <label class="field-label" for="instagram">Instagram</label>
+                    <input type="text" id="instagram" class="input" placeholder="@seuusuario" />
+                </div>
+                
+                <div class="field">
+                    <label class="field-label" for="linkedin">LinkedIn</label>
+                    <input type="text" id="linkedin" class="input" placeholder="linkedin.com/in/seuperfil" />
+                </div>
+                
+                <div class="field">
+                    <label class="field-label" for="site">Website</label>
+                    <input type="text" id="site" class="input" placeholder="meusite.com" />
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="btn btn-primary btn-grow" id="generateBtn">
+                        Gerar QR Codes
+                    </button>
+                </div>
+                
+            </div>
+
+            <div class="qr-results" id="qrResults">
+                <!-- QR cards will be generated here -->
+            </div>
+            
+            <div class="back-button hidden" id="backSection">
+                <button type="button" class="btn btn-secondary" id="backBtn">← Voltar</button>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p class="scalebase-text">
+                Criado em escala pela 
+                <img src="Img/sbremoved.png" alt="ScaleBase" class="scalebase-logo">
+                <a href="https://www.scalebase.com.br" class="scalebase-link" target="_blank">ScaleBase</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Elements
+        const formSection = document.getElementById('formSection');
+        const qrResults = document.getElementById('qrResults');
+        const backSection = document.getElementById('backSection');
+        const generateBtn = document.getElementById('generateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const backBtn = document.getElementById('backBtn');
+        const appQR = document.getElementById('appQR');
+        
+        // Generate app QR code on load
+        window.addEventListener('load', () => {
+            const appUrl = 'https://scalebase-mkt.github.io/qrcode';
+            const qrUrl = generateQRUrl(appUrl);
+            appQR.innerHTML = `<img src="${qrUrl}" alt="QR Code do App">`;
+        });
+
+        // Utility functions
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 2000);
+        }
+
+        function formatWhatsApp(phone) {
+            const cleaned = phone.replace(/\D/g, '');
+            return `https://wa.me/55${cleaned}`;
+        }
+
+        function formatInstagram(instagram) {
+            const handle = instagram.replace('@', '');
+            return `https://instagram.com/${handle}`;
+        }
+
+        function formatLinkedIn(linkedin) {
+            let cleanLinkedIn = linkedin.replace(/^https?:\/\//i, '').replace(/^(www\.)?linkedin\.com\//i, '');
+            if (cleanLinkedIn.startsWith('in/')) {
+                return `https://linkedin.com/${cleanLinkedIn}`;
+            }
+            return `https://linkedin.com/in/${cleanLinkedIn}`;
+        }
+        
+        function formatSite(site) {
+            let cleanSite = site.replace(/^https?:\/\//i, '');
+            return `https://${cleanSite}`;
+        }
+
+        function generateQRUrl(text) {
+            const encoded = encodeURIComponent(text);
+            return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encoded}`;
+        }
+
+        function createQRCard(type, title, text, qrUrl) {
+            const card = document.createElement('div');
+            card.className = 'qr-card';
+
+            const fileName = `qr-${type}.png`;
+
+            card.innerHTML = `
+                <div class="qr-title">${title}</div>
+                <img src="${qrUrl}" alt="QR Code ${type}" class="qr-image">
+                <div class="qr-buttons">
+                    <button class="btn btn-primary btn-small" onclick="downloadQR('${qrUrl}', '${fileName}', true)">
+                        Baixar
+                    </button>
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Helper function for rounded rectangles
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function downloadQR(url, fileName, isHighRes = false, qrType = 'qr') {
+            if (isHighRes) {
+                const qrData = url.split('data=')[1];
+                const highResUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=30&bgcolor=ffffff&color=000000&data=${qrData}`;
+                
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 1080;
+                canvas.height = 1920;
+                
+                // Dark gradient background
+                const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
+                gradient.addColorStop(0, '#262626');
+                gradient.addColorStop(1, '#161616');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 1080, 1920);
+                
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = function() {
+                    const centerX = 540;
+                    const centerY = 960;
+                    
+                    // Determine QR type for identification (without emojis)
+                    let typeText = '';
+                    if (fileName.includes('whatsapp')) {
+                        typeText = 'WhatsApp';
+                    } else if (fileName.includes('instagram')) {
+                        typeText = 'Instagram';
+                    } else if (fileName.includes('linkedin')) {
+                        typeText = 'LinkedIn';
+                    } else if (fileName.includes('site')) {
+                        typeText = 'Website';
+                    }
+                    
+                    // Glass card background with rounded corners
+                    const cardWidth = 600;
+                    const cardHeight = 700;
+                    const cardX = centerX - cardWidth / 2;
+                    const cardY = centerY - cardHeight / 2;
+                    const cardRadius = 20;
+                    
+                    // Outer card with enhanced border
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                    roundRect(ctx, cardX, cardY, cardWidth, cardHeight, cardRadius);
+                    ctx.fill();
+                    
+                    // Enhanced outer border
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+                    ctx.lineWidth = 2;
+                    roundRect(ctx, cardX, cardY, cardWidth, cardHeight, cardRadius);
+                    ctx.stroke();
+                    
+                    // Type identification at top (without emojis)
+                    if (typeText) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '600 32px Inter, system-ui, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(typeText, centerX, cardY + 80);
+                    }
+                    
+                    // QR code background with glass effect and rounded corners
+                    const qrSize = 400;
+                    const qrX = centerX - qrSize / 2;
+                    const qrY = centerY - qrSize / 2 + 20;
+                    const qrPadding = 20;
+                    const qrRadius = 16;
+                    
+                    // QR background glass with rounded corners
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                    roundRect(ctx, qrX - qrPadding, qrY - qrPadding, qrSize + (qrPadding * 2), qrSize + (qrPadding * 2), qrRadius);
+                    ctx.fill();
+                    
+                    // QR glass border with rounded corners
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.lineWidth = 1.5;
+                    roundRect(ctx, qrX - qrPadding, qrY - qrPadding, qrSize + (qrPadding * 2), qrSize + (qrPadding * 2), qrRadius);
+                    ctx.stroke();
+                    
+                    // Draw QR code
+                    ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+                    
+                    canvas.toBlob(function(blob) {
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(blob);
+                        link.download = fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(link.href);
+                        showToast('Download iniciado!');
+                    }, 'image/png');
+                };
+                img.src = highResUrl;
+            }
+        }
+
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('Copiado!');
+            } catch (err) {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showToast('Copiado!');
+            }
+        }
+
+        // Make functions global
+        window.downloadQR = downloadQR;
+        window.copyToClipboard = copyToClipboard;
+
+        // Event listeners
+        generateBtn.addEventListener('click', () => {
+            const whatsapp = document.getElementById('whatsapp').value.trim();
+            const instagram = document.getElementById('instagram').value.trim();
+            const linkedin = document.getElementById('linkedin').value.trim();
+            const site = document.getElementById('site').value.trim();
+
+            qrResults.innerHTML = '';
+            qrResults.style.display = 'none';
+
+            const cards = [];
+
+            if (whatsapp) {
+                if (!/^\d{10,11}$/.test(whatsapp.replace(/\D/g, ''))) {
+                    alert('Por favor, insira um WhatsApp válido (10 ou 11 dígitos)');
+                    return;
+                }
+                const whatsappLink = formatWhatsApp(whatsapp);
+                const qrUrl = generateQRUrl(whatsappLink);
+                cards.push(createQRCard('whatsapp', '<img src="Img/WhatsApp.png" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;"> WhatsApp', whatsappLink, qrUrl));
+            }
+
+            if (instagram) {
+                const instagramLink = formatInstagram(instagram);
+                const qrUrl = generateQRUrl(instagramLink);
+                cards.push(createQRCard('instagram', '📸 Instagram', instagramLink, qrUrl));
+            }
+            
+            if (linkedin) {
+                const linkedinLink = formatLinkedIn(linkedin);
+                const qrUrl = generateQRUrl(linkedinLink);
+                cards.push(createQRCard('linkedin', '💼 LinkedIn', linkedinLink, qrUrl));
+            }
+
+            if (site) {
+                const siteLink = formatSite(site);
+                const qrUrl = generateQRUrl(siteLink);
+                cards.push(createQRCard('site', '🌐 Website', siteLink, qrUrl));
+            }
+
+            if (cards.length === 0) {
+                alert('Preencha pelo menos um campo para gerar QR codes!');
+                return;
+            }
+
+            // Hide form, QR app section and show results
+            formSection.classList.add('hidden');
+            appQR.style.display = 'none';
+            document.querySelector('.share-text').style.display = 'none';
+            backSection.classList.remove('hidden');
+            qrResults.style.display = 'grid';
+            
+            cards.forEach((card) => {
+                qrResults.appendChild(card);
+            });
+        });
+
+
+        backBtn.addEventListener('click', () => {
+            formSection.classList.remove('hidden');
+            appQR.style.display = 'flex';
+            document.querySelector('.share-text').style.display = 'block';
+            backSection.classList.add('hidden');
+            qrResults.innerHTML = '';
+            qrResults.style.display = 'none';
+            
+            // Clear form values
+            document.getElementById('whatsapp').value = '';
+            document.getElementById('instagram').value = '';
+            document.getElementById('linkedin').value = '';
+            document.getElementById('site').value = '';
+        });
+
+        // App QR click handler
+        appQR.addEventListener('click', () => {
+            const appUrl = 'https://scalebase-mkt.github.io/qrcode';
+            copyToClipboard(appUrl);
+        });
+
+        // Input masks
+        document.getElementById('whatsapp').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 11) {
+                value = value.substring(0, 11);
+            }
+            
+            if (value.length >= 10) {
+                value = value.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3');
+            } else if (value.length >= 6) {
+                value = value.replace(/(\d{2})(\d{4})/, '($1) $2');
+            } else if (value.length >= 2) {
+                value = value.replace(/(\d{2})/, '($1) ');
+            }
+            
+            e.target.value = value;
+        });
+
+        document.getElementById('instagram').addEventListener('input', function(e) {
+            let value = e.target.value;
+            if (value && !value.startsWith('@')) {
+                e.target.value = '@' + value;
+            }
+        });
+        
+        document.getElementById('linkedin').addEventListener('input', function(e) {
+            let value = e.target.value;
+            // Auto-complete LinkedIn URL format
+            if (value && !value.includes('linkedin.com') && !value.startsWith('in/')) {
+                if (!value.startsWith('linkedin.com/in/')) {
+                    e.target.value = 'linkedin.com/in/' + value.replace(/^(in\/)?/, '');
+                }
+            }
+        });
+
+        // Enter key support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !formSection.classList.contains('hidden')) {
+                generateBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
